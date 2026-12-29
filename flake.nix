@@ -29,19 +29,11 @@
             ];
             overlays = [
               (import inputs.rust-overlay)
+              self.overlays.addPackages
             ];
           };
 
           inherit (pkgs) lib;
-
-          rustToolchain = pkgs.rust-bin.stable.latest.default;
-
-          tf-ncl = pkgs.callPackage ./nix/pkgs/tf-ncl.nix {
-            inherit pkgs rustToolchain;
-            inherit (inputs) crane;
-          };
-
-          schema-merge = pkgs.callPackage ./nix/pkgs/schema-merge.nix { inherit version; };
 
           eval-github-yaml = pkgs.writeShellScript "eval-github-yaml" ''
             set -e
@@ -111,9 +103,10 @@
           '';
 
           getPackages = { schemas, pkgs }: {
-            default = tf-ncl;
+            default = pkgs.tf-ncl;
             terraform = pkgs.terraform;
-            inherit tf-ncl schema-merge release test-examples;
+            inherit (pkgs) tf-ncl schema-merge;
+            inherit release test-examples;
           } // lib.mapAttrs' (name: value: lib.nameValuePair "schema-${name}" value) self.schemas.${system};
 
           getSchemas = { terraformProviders }: lib.mapAttrs
@@ -149,7 +142,8 @@
               ))
               self.schemas.${system}) //
             {
-              inherit tf-ncl schema-merge test-lib;
+              inherit (pkgs) tf-ncl schema-merge;
+              inherit test-lib;
             } //
             (pkgs.lib.optionalAttrs (!pkgs.stdenv.isDarwin) {
               # On Darwin this depends on swift, which isn't cached and takes forever to build.
@@ -194,6 +188,23 @@
             '';
           };
         }) // {
+
+      overlays = {
+        addPackages = (_: prev: let
+          rustToolchain = prev.pkgs.rust-bin.stable.latest.default;
+        in {
+          inherit rustToolchain;
+
+          schema-merge = prev.pkgs.callPackage ./nix/pkgs/schema-merge.nix { inherit version; };
+
+          tf-ncl = prev.pkgs.callPackage ./nix/pkgs/tf-ncl.nix {
+            inherit rustToolchain;
+            inherit (inputs) crane;
+            pkgs = prev.pkgs;
+          };
+        });
+      };
+
       templates = rec {
         hello-tf = {
           path = ./examples/hello-tf;
