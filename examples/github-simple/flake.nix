@@ -12,7 +12,7 @@
   outputs = inputs: inputs.utils.lib.eachDefaultSystem (system:
     {
       devShell = inputs.tf-ncl.lib.${system}.mkDevShell {
-        providers = p: {
+        providerFn = p: {
           inherit (p) integrations_github;
         };
       };
