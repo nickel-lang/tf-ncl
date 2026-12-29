@@ -15,12 +15,13 @@
     };
   };
   outputs = { self, utils, ... }@inputs:
+    let
+      lastModifiedDate = self.lastModifiedDate or self.lastModified or "19700101";
+      version = builtins.substring 0 8 lastModifiedDate;
+    in
     utils.lib.eachDefaultSystem
       (system:
         let
-          lastModifiedDate = self.lastModifiedDate or self.lastModified or "19700101";
-          version = builtins.substring 0 8 lastModifiedDate;
-
           pkgs = import inputs.nixpkgs {
             localSystem = { inherit system; };
             config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [
