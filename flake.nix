@@ -175,25 +175,25 @@
 
           inherit terraformProviders;
 
-          generateJsonSchema = providerFn: pkgs.callPackage
-            (import ./nix/terraform_schema.nix (providerFn terraformProviders))
-            { inherit (self.packages.${system}) schema-merge; };
-
-          generateSchema = providerFn: pkgs.callPackage
-            ./nix/nickel_schema.nix
-            { jsonSchema = self.generateJsonSchema.${system} providerFn; inherit (self.packages.${system}) tf-ncl; };
-
           schemas = lib.mapAttrs
-            (name: p: self.generateSchema.${system} (_: { ${name} = p; }))
+            (name: p: self.lib.${system}.generateSchema (_: { ${name} = p; }))
             terraformProviders;
 
-          lib = {
+          lib = rec {
+            generateJsonSchema = providerFn: pkgs.callPackage
+              (import ./nix/terraform_schema.nix (providerFn terraformProviders))
+              { inherit (self.packages.${system}) schema-merge; };
+
+            generateSchema = providerFn: pkgs.callPackage
+              ./nix/nickel_schema.nix
+              { jsonSchema = generateJsonSchema providerFn; inherit (self.packages.${system}) tf-ncl; };
+
             mkDevShell =
               { providers, extraNickelInput ? "", packages ? [ ] }: pkgs.mkShell {
                 buildInputs = lib.attrValues
                   (pkgs.callPackage ./nix/devshell.nix
                     {
-                      generateSchema = self.generateSchema.${system};
+                      inherit generateSchema;
                       nickel = pkgs.nickel;
                     }
                     { inherit providers extraNickelInput; }) ++ packages ++ [
