@@ -1,15 +1,20 @@
-{ packages, pkgs }:
+{ pkgs }:
 let
   inherit (pkgs) callPackage mkShell lib;
 in
 rec {
   generateJsonSchema = providerFn: callPackage
     (import ./terraform_schema.nix (providerFn pkgs.terraform-providers.actualProviders))
-    { inherit (packages) schema-merge; };
+    {
+      inherit (pkgs) schema-merge;
+    };
 
   generateSchema = providerFn: callPackage
     ./nickel_schema.nix
-    { jsonSchema = generateJsonSchema providerFn; inherit (packages) tf-ncl; };
+    {
+      inherit (pkgs) tf-ncl;
+      jsonSchema = generateJsonSchema providerFn;
+    };
 
   mkDevShell =
     { providerFn, extraNickelInput ? "", packages ? [ ] }: mkShell {

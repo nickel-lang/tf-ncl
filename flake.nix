@@ -162,7 +162,6 @@
 
           lib = import ./nix/lib.nix {
             inherit pkgs;
-            packages = self.packages.${system};
           };
 
           devShells.default = pkgs.mkShell {
