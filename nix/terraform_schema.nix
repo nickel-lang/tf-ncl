@@ -1,29 +1,46 @@
 providers:
-{ lib, runCommand, formats, terraform, cacert, schema-merge }:
+{ lib, runCommand, formats, tf, cacert, schema-merge }:
 let
+  cleanProviderName = builtins.replaceStrings [ "_" ] [ "-" ];
+
   required_providers = providers: lib.mapAttrs
     (_: p: {
       inherit (p) version;
-      source = lib.toLower p.provider-source-address;
+      source =
+        let
+          s =
+            if (lib.getName tf == "opentofu")
+            then builtins.replaceStrings [ "registry.terraform.io" ] [ "registry.opentofu.org" ] p.provider-source-address
+            else p.provider-source-address;
+        in
+        lib.toLower s;
     })
     providers;
 
   retrieveProviderSchema = name: provider:
     let
-      cleanName = builtins.replaceStrings [ "_" ] [ "-" ] name;
+      cleanName = cleanProviderName name;
       mainJson = (formats.json { }).generate "main.tf.json" {
         terraform.required_providers = required_providers { "${cleanName}" = provider; };
       };
 
-      terraform-with-plugins = terraform.withPlugins (_: [ provider ]);
+      tf-with-plugins = tf.withPlugins (_: [ provider ]);
     in
     runCommand "${name}.json" { } ''
       cp ${mainJson} main.tf.json
-      ${lib.getExe terraform-with-plugins} init
-      ${lib.getExe terraform-with-plugins} providers schema -json >$out
+      ${lib.getExe tf-with-plugins} init
+      ${lib.getExe tf-with-plugins} providers schema -json >$out
     '';
 
-  providersJson = (formats.json { }).generate "providers.json" (required_providers providers);
+  ps = (builtins.listToAttrs (builtins.map
+    ({ name, value }: {
+      name = cleanProviderName name;
+      inherit value;
+    })
+    (lib.attrsToList providers)));
+
+  providersJson =
+    (formats.json { }).generate "providers.json" (required_providers ps);
 in
 runCommand "schemas" { } ''
   mkdir schemas
@@ -31,7 +48,7 @@ runCommand "schemas" { } ''
     (name: provider: ''
       ln -s ${retrieveProviderSchema name provider} schemas/"${name}.json"
     '')
-    providers)}
+    ps)}
   ln -s ${providersJson} providers.json
 
   mkdir -p $out

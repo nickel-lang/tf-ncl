@@ -1,4 +1,4 @@
-{ lib, writeShellScriptBin, terraform, generateSchema, nickel }:
+{ lib, writeShellScriptBin, tf, generateSchema, nickel }:
 {
   # A function returning an attrset mapping local names for providers to provider derivations from nixpkgs
   # It will be passed an attrset with all available providers from nixpkgs
@@ -6,11 +6,11 @@
 , extraNickelInput ? ""
 }:
 let
-  ncl-schema = generateSchema providerFn;
-  terraform-with-plugins = terraform.withPlugins (p: lib.attrValues (providerFn p));
+  ncl-schema = generateSchema tf providerFn;
+  tf-with-plugins = tf.withPlugins (p: lib.attrValues (providerFn p));
 in
 {
-  terraform = terraform-with-plugins;
+  terraform = tf-with-plugins;
 
   link-schema = writeShellScriptBin "link-schema" ''
     set -e
@@ -27,9 +27,9 @@ in
     EOF
   '';
 
-  run-terraform = writeShellScriptBin "run-terraform" ''
+  run-tf = writeShellScriptBin "run-${lib.getName tf-with-plugins}" ''
     set -e
     run-nickel
-    ${lib.getExe terraform-with-plugins} "$@"
+    ${lib.getExe tf-with-plugins} "$@"
   '';
 }

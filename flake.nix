@@ -109,8 +109,8 @@
             inherit release test-examples;
           } // lib.mapAttrs' (name: value: lib.nameValuePair "schema-${name}" value) self.schemas.${system};
 
-          getSchemas = { terraformProviders }: lib.mapAttrs
-            (name: p: self.lib.${system}.generateSchema (_: { ${name} = p; }))
+          getSchemas = { terraformProviders, tf }: lib.mapAttrs
+            (name: p: self.lib.${system}.generateSchema tf (_: { ${name} = p; }))
             terraformProviders;
         in
         {
@@ -158,10 +158,14 @@
 
           inherit terraformProviders;
 
-          schemas = getSchemas { inherit terraformProviders; };
+          schemas = getSchemas {
+            inherit terraformProviders;
+            tf = pkgs.terraform;
+          };
 
           lib = import ./nix/lib.nix {
             inherit pkgs;
+            tf = pkgs.terraform;
           };
 
           devShells.default = pkgs.mkShell {
