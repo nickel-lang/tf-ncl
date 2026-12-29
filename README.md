@@ -120,7 +120,7 @@ use
 
 ```console
 nix build --impure --expr \
-  '(builtins.getFlake "github:tweag/tf-ncl).generateSchema.${builtins.currentSystem} (p: { inherit (p) aws github external; })'
+  '(builtins.getFlake "github:tweag/tf-ncl").generateSchema.${builtins.currentSystem} (p: { inherit (p) aws github external; })'
 ```
 
 ## Status
