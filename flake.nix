@@ -132,6 +132,12 @@
             set -e -x
             ${lib.concatMapStringsSep "\n" (tmpl: "${test-single-example tmpl}") (lib.attrNames self.templates)}
           '';
+
+          getPackages = { schemas, pkgs }: {
+            default = tf-ncl;
+            terraform = pkgs.terraform;
+            inherit tf-ncl schema-merge release test-examples;
+          } // lib.mapAttrs' (name: value: lib.nameValuePair "schema-${name}" value) self.schemas.${system};
         in
         {
           checks =
@@ -170,11 +176,10 @@
             })
           ;
 
-          packages = {
-            default = tf-ncl;
-            terraform = pkgs.terraform;
-            inherit tf-ncl schema-merge release test-examples;
-          } // lib.mapAttrs' (name: value: lib.nameValuePair "schema-${name}" value) self.schemas.${system};
+          packages = getPackages {
+            inherit pkgs;
+            schemas = self.schemas.${system};
+          };
 
           inherit terraformProviders;
 
