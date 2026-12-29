@@ -179,14 +179,14 @@
             (name: p: self.lib.${system}.generateSchema (_: { ${name} = p; }))
             terraformProviders;
 
-          lib = rec {
+          lib = ({ packages, pkgs }: rec {
             generateJsonSchema = providerFn: pkgs.callPackage
-              (import ./nix/terraform_schema.nix (providerFn terraformProviders))
-              { inherit (self.packages.${system}) schema-merge; };
+              (import ./nix/terraform_schema.nix (providerFn pkgs.terraform-providers.actualProviders))
+              { inherit (packages) schema-merge; };
 
             generateSchema = providerFn: pkgs.callPackage
               ./nix/nickel_schema.nix
-              { jsonSchema = generateJsonSchema providerFn; inherit (self.packages.${system}) tf-ncl; };
+              { jsonSchema = generateJsonSchema providerFn; inherit (packages) tf-ncl; };
 
             mkDevShell =
               { providers, extraNickelInput ? "", packages ? [ ] }: pkgs.mkShell {
@@ -208,6 +208,9 @@
                   EOF
                 '';
               };
+          }) {
+            inherit pkgs;
+            packages = self.packages.${system};
           };
 
           devShells.default = pkgs.mkShell {
