@@ -20,7 +20,7 @@ in
   run-nickel = writeShellScriptBin "run-nickel" ''
     set -e
     link-schema
-    ${nickel}/bin/nickel export > main.tf.json <<EOF
+    ${lib.getExe nickel} export > main.tf.json <<EOF
       ((import "main.ncl") & {
         ${extraNickelInput}
       }).renderable_config
@@ -30,6 +30,6 @@ in
   run-terraform = writeShellScriptBin "run-terraform" ''
     set -e
     run-nickel
-    ${terraform-with-plugins}/bin/terraform "$@"
+    ${lib.getExe terraform-with-plugins} "$@"
   '';
 }
