@@ -11,15 +11,15 @@ in rec {
     { jsonSchema = generateJsonSchema providerFn; inherit (packages) tf-ncl; };
 
   mkDevShell =
-    { providerFn, extraNickelInput ? "", packages ? [ ] }: mkShell {
+    { providerFn, extraNickelInput ? "", packages ? [ ], overrideDevShell ? { } }: mkShell {
       buildInputs =
         let
           devShellPackages =
-            lib.attrValues (callPackage ./devshell.nix
+            lib.attrValues ((callPackage ./devshell.nix
               {
                 inherit generateSchema;
                 nickel = pkgs.nickel;
-              }
+              }).override overrideDevShell
               { inherit providerFn extraNickelInput; }
             );
         in
