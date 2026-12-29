@@ -12,7 +12,7 @@ rec {
     { jsonSchema = generateJsonSchema providerFn; inherit (packages) tf-ncl; };
 
   mkDevShell =
-    { providers, extraNickelInput ? "", packages ? [ ] }: mkShell {
+    { providerFn, extraNickelInput ? "", packages ? [ ] }: mkShell {
       buildInputs =
         let
           devShellPackages =
@@ -21,7 +21,7 @@ rec {
                 inherit generateSchema;
                 nickel = pkgs.nickel;
               }
-              { inherit providers extraNickelInput; }
+              { inherit providerFn extraNickelInput; }
             );
         in
         devShellPackages ++ packages ++ [
