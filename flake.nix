@@ -34,37 +34,13 @@
           inherit (pkgs) lib;
 
           rustToolchain = pkgs.rust-bin.stable.latest.default;
-          craneLib = (inputs.crane.mkLib pkgs).overrideToolchain rustToolchain;
 
-          tf-ncl-src = pkgs.lib.cleanSourceWith {
-            src = pkgs.lib.cleanSource ./.;
-            filter = path: type: builtins.any (filter: filter path type) [
-              (path: _type: builtins.match ".*\.ncl$" path != null)
-              craneLib.filterCargoSources
-            ];
+          tf-ncl = pkgs.callPackage ./nix/pkgs/tf-ncl.nix {
+            inherit pkgs rustToolchain;
+            inherit (inputs) crane;
           };
 
-          craneArgs = (craneLib.crateNameFromCargoToml { cargoToml = ./tf-ncl/Cargo.toml; }) // {
-            src = tf-ncl-src;
-            meta.mainProgram = "tf-ncl";
-          };
-
-          cargoArtifacts = craneLib.buildDepsOnly craneArgs;
-
-          tf-ncl = craneLib.buildPackage (craneArgs // {
-            inherit cargoArtifacts;
-          });
-
-          schema-merge = pkgs.buildGoModule {
-            pname = "schema-merge";
-            inherit version;
-
-            src = ./schema-merge;
-
-            vendorHash = "sha256-JWHyBLu5hqO+ed2SwdmLabwbPeKAM30UirfksI3aSPc=";
-
-            meta.mainProgram = "schema-merge";
-          };
+          schema-merge = pkgs.callPackage ./nix/pkgs/schema-merge.nix { inherit version; };
 
           eval-github-yaml = pkgs.writeShellScript "eval-github-yaml" ''
             set -e
