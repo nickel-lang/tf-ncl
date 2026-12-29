@@ -27,9 +27,9 @@ in
     EOF
   '';
 
-  run-terraform = writeShellScriptBin "run-terraform" ''
+  run-tf = writeShellScriptBin "run-${lib.getName terraform-with-plugins}" ''
     set -e
     run-nickel
-    ${terraform-with-plugins}/bin/terraform "$@"
+    ${lib.getExe terraform-with-plugins} "$@"
   '';
 }

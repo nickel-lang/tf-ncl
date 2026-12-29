@@ -32,7 +32,7 @@ in rec {
         cat <<EOF
           * Use 'link-schema' to produce 'tf-ncl-schema.ncl'
           * Use 'run-nickel' to evaluate 'main.ncl' to a Terraform deployment
-          * Use 'run-terraform' to first evaluate 'main.ncl' and then run Terraform on the result
+          * Use 'run-terraform'/'run-opentofu' to first evaluate 'main.ncl' and then run Terraform/Opentofu on the result
         EOF
       '';
     };
