@@ -138,6 +138,10 @@
             terraform = pkgs.terraform;
             inherit tf-ncl schema-merge release test-examples;
           } // lib.mapAttrs' (name: value: lib.nameValuePair "schema-${name}" value) self.schemas.${system};
+
+          getSchemas = { terraformProviders }: lib.mapAttrs
+            (name: p: self.lib.${system}.generateSchema (_: { ${name} = p; }))
+            terraformProviders;
         in
         {
           checks =
@@ -183,9 +187,7 @@
 
           inherit terraformProviders;
 
-          schemas = lib.mapAttrs
-            (name: p: self.lib.${system}.generateSchema (_: { ${name} = p; }))
-            terraformProviders;
+          schemas = getSchemas { inherit terraformProviders; };
 
           lib = import ./nix/lib.nix {
             inherit pkgs;
