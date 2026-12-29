@@ -12,16 +12,22 @@ in rec {
 
   mkDevShell =
     { providers, extraNickelInput ? "", packages ? [ ] }: mkShell {
-      buildInputs = lib.attrValues
-        (callPackage ./devshell.nix
-          {
-            inherit generateSchema;
-            nickel = pkgs.nickel;
-          }
-          { inherit providers extraNickelInput; }) ++ packages ++ [
-        pkgs.nickel
-        pkgs.topiary
-      ];
+      buildInputs =
+        let
+          devShellPackages =
+            lib.attrValues (callPackage ./devshell.nix
+              {
+                inherit generateSchema;
+                nickel = pkgs.nickel;
+              }
+              { inherit providers extraNickelInput; }
+            );
+        in
+        devShellPackages ++ packages ++ [
+          pkgs.nickel
+          pkgs.topiary
+        ];
+
       shellHook = ''
         cat <<EOF
           * Use 'link-schema' to produce 'tf-ncl-schema.ncl'
