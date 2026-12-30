@@ -175,39 +175,13 @@
 
           inherit terraformProviders;
 
-          generateJsonSchema = providerFn: pkgs.callPackage
-            (import ./nix/terraform_schema.nix (providerFn terraformProviders))
-            { inherit (self.packages.${system}) schema-merge; };
-
-          generateSchema = providerFn: pkgs.callPackage
-            ./nix/nickel_schema.nix
-            { jsonSchema = self.generateJsonSchema.${system} providerFn; inherit (self.packages.${system}) tf-ncl; };
-
           schemas = lib.mapAttrs
-            (name: p: self.generateSchema.${system} (_: { ${name} = p; }))
+            (name: p: self.lib.${system}.generateSchema (_: { ${name} = p; }))
             terraformProviders;
 
-          lib = {
-            mkDevShell =
-              { providers, extraNickelInput ? "", packages ? [ ] }: pkgs.mkShell {
-                buildInputs = lib.attrValues
-                  (pkgs.callPackage ./nix/devshell.nix
-                    {
-                      generateSchema = self.generateSchema.${system};
-                      nickel = pkgs.nickel;
-                    }
-                    { inherit providers extraNickelInput; }) ++ packages ++ [
-                  pkgs.nickel
-                  pkgs.topiary
-                ];
-                shellHook = ''
-                  cat <<EOF
-                    * Use 'link-schema' to produce 'tf-ncl-schema.ncl'
-                    * Use 'run-nickel' to evaluate 'main.ncl' to a Terraform deployment
-                    * Use 'run-terraform' to first evaluate 'main.ncl' and then run Terraform on the result
-                  EOF
-                '';
-              };
+          lib = import ./nix/lib.nix {
+            inherit pkgs;
+            packages = self.packages.${system};
           };
 
           devShells.default = pkgs.mkShell {
